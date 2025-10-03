@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { X, CreditCard, CheckCircle, Download } from "lucide-react";
+import { X, CreditCard, CheckCircle, Download, Smartphone, Banknote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import type { CartItem } from "./ShoppingCart";
+import jsPDF from "jspdf";
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -23,6 +25,8 @@ export default function CheckoutModal({
 }: CheckoutModalProps) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [isComplete, setIsComplete] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<'card' | 'upi' | 'cod'>('card');
+  const [orderId] = useState(`ORD-${Date.now()}`);
 
   if (!isOpen) return null;
 
@@ -36,7 +40,54 @@ export default function CheckoutModal({
   };
 
   const handleDownloadReceipt = () => {
-    console.log('Downloading receipt...');
+    const doc = new jsPDF();
+    
+    doc.setFontSize(20);
+    doc.text('SmartCart AI', 105, 20, { align: 'center' });
+    
+    doc.setFontSize(16);
+    doc.text('Order Receipt', 105, 35, { align: 'center' });
+    
+    doc.setFontSize(10);
+    doc.text(`Order ID: ${orderId}`, 20, 50);
+    doc.text(`Date: ${new Date().toLocaleDateString()}`, 20, 57);
+    doc.text(`Payment Method: ${paymentMethod.toUpperCase()}`, 20, 64);
+    
+    doc.line(20, 70, 190, 70);
+    
+    doc.setFontSize(12);
+    doc.text('Items:', 20, 80);
+    
+    let yPos = 90;
+    items.forEach((item) => {
+      doc.setFontSize(10);
+      doc.text(`${item.name} x${item.quantity}`, 20, yPos);
+      doc.text(`$${(item.price * item.quantity).toFixed(2)}`, 170, yPos, { align: 'right' });
+      yPos += 7;
+    });
+    
+    doc.line(20, yPos + 5, 190, yPos + 5);
+    
+    const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    const tax = subtotal * 0.08;
+    
+    doc.setFontSize(11);
+    doc.text('Subtotal:', 20, yPos + 15);
+    doc.text(`$${subtotal.toFixed(2)}`, 170, yPos + 15, { align: 'right' });
+    
+    doc.text('Tax (8%):', 20, yPos + 22);
+    doc.text(`$${tax.toFixed(2)}`, 170, yPos + 22, { align: 'right' });
+    
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Total:', 20, yPos + 32);
+    doc.text(`$${total.toFixed(2)}`, 170, yPos + 32, { align: 'right' });
+    
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    doc.text('Thank you for shopping with SmartCart AI!', 105, yPos + 50, { align: 'center' });
+    
+    doc.save(`SmartCart_Receipt_${orderId}.pdf`);
   };
 
   return (
@@ -97,42 +148,92 @@ export default function CheckoutModal({
               </div>
             </div>
 
-            <div className="space-y-4">
-              <div>
-                <Label htmlFor="cardNumber">Card Number</Label>
-                <Input
-                  id="cardNumber"
-                  placeholder="1234 5678 9012 3456"
-                  data-testid="input-card-number"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="expiry">Expiry Date</Label>
-                  <Input
-                    id="expiry"
-                    placeholder="MM/YY"
-                    data-testid="input-expiry"
-                  />
+            <div className="mb-6">
+              <Label className="mb-3 block">Payment Method</Label>
+              <RadioGroup value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as 'card' | 'upi' | 'cod')} data-testid="payment-method-group">
+                <div className="flex items-center space-x-2 p-3 border rounded-md hover-elevate" data-testid="payment-option-card">
+                  <RadioGroupItem value="card" id="card" />
+                  <Label htmlFor="card" className="flex items-center gap-2 cursor-pointer flex-1">
+                    <CreditCard className="h-4 w-4" />
+                    <span>Credit/Debit Card</span>
+                  </Label>
                 </div>
-                <div>
-                  <Label htmlFor="cvv">CVV</Label>
-                  <Input
-                    id="cvv"
-                    placeholder="123"
-                    data-testid="input-cvv"
-                  />
+                <div className="flex items-center space-x-2 p-3 border rounded-md hover-elevate" data-testid="payment-option-upi">
+                  <RadioGroupItem value="upi" id="upi" />
+                  <Label htmlFor="upi" className="flex items-center gap-2 cursor-pointer flex-1">
+                    <Smartphone className="h-4 w-4" />
+                    <span>UPI Payment</span>
+                  </Label>
                 </div>
-              </div>
-              <div>
-                <Label htmlFor="name">Cardholder Name</Label>
-                <Input
-                  id="name"
-                  placeholder="John Doe"
-                  data-testid="input-cardholder-name"
-                />
-              </div>
+                <div className="flex items-center space-x-2 p-3 border rounded-md hover-elevate" data-testid="payment-option-cod">
+                  <RadioGroupItem value="cod" id="cod" />
+                  <Label htmlFor="cod" className="flex items-center gap-2 cursor-pointer flex-1">
+                    <Banknote className="h-4 w-4" />
+                    <span>Cash on Delivery</span>
+                  </Label>
+                </div>
+              </RadioGroup>
             </div>
+
+            {paymentMethod === 'card' && (
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="cardNumber">Card Number</Label>
+                  <Input
+                    id="cardNumber"
+                    placeholder="1234 5678 9012 3456"
+                    data-testid="input-card-number"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="expiry">Expiry Date</Label>
+                    <Input
+                      id="expiry"
+                      placeholder="MM/YY"
+                      data-testid="input-expiry"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="cvv">CVV</Label>
+                    <Input
+                      id="cvv"
+                      placeholder="123"
+                      data-testid="input-cvv"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <Label htmlFor="name">Cardholder Name</Label>
+                  <Input
+                    id="name"
+                    placeholder="John Doe"
+                    data-testid="input-cardholder-name"
+                  />
+                </div>
+              </div>
+            )}
+
+            {paymentMethod === 'upi' && (
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="upiId">UPI ID</Label>
+                  <Input
+                    id="upiId"
+                    placeholder="yourname@upi"
+                    data-testid="input-upi-id"
+                  />
+                </div>
+              </div>
+            )}
+
+            {paymentMethod === 'cod' && (
+              <div className="bg-muted p-4 rounded-md">
+                <p className="text-sm text-muted-foreground">
+                  You will pay in cash when your order is delivered. Please keep the exact amount ready.
+                </p>
+              </div>
+            )}
 
             <Button
               className="w-full mt-6"
@@ -145,8 +246,10 @@ export default function CheckoutModal({
                 <>Processing...</>
               ) : (
                 <>
-                  <CreditCard className="h-4 w-4 mr-2" />
-                  Pay ${total.toFixed(2)}
+                  {paymentMethod === 'card' && <CreditCard className="h-4 w-4 mr-2" />}
+                  {paymentMethod === 'upi' && <Smartphone className="h-4 w-4 mr-2" />}
+                  {paymentMethod === 'cod' && <Banknote className="h-4 w-4 mr-2" />}
+                  {paymentMethod === 'cod' ? 'Place Order' : `Pay $${total.toFixed(2)}`}
                 </>
               )}
             </Button>
