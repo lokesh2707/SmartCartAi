@@ -27,7 +27,7 @@ export default function UploadZone({ onUpload, isProcessing = false }: UploadZon
     e.preventDefault();
     setIsDragging(false);
     const file = e.dataTransfer.files[0];
-    if (file && file.type.startsWith('image/')) {
+    if (file && (file.type.startsWith('image/') || file.type.startsWith('text/'))) {
       processFile(file);
     }
   };
@@ -84,7 +84,7 @@ export default function UploadZone({ onUpload, isProcessing = false }: UploadZon
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/*"
+            accept="image/*,text/*"
             onChange={handleFileSelect}
             className="hidden"
             data-testid="input-file"
@@ -120,7 +120,7 @@ export default function UploadZone({ onUpload, isProcessing = false }: UploadZon
                   or click to browse files
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Supports handwritten and printed shopping lists
+                  Supports images and text files
                 </p>
               </div>
             </div>
