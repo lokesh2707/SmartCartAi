@@ -31,21 +31,21 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
 
   const allProducts: Product[] = [
-    { id: '1', name: 'Fresh Organic Milk', price: 4.99, image: milkImage, category: 'Dairy' },
+    { id: '1', name: 'Fresh Organic Milk', price: 4.99, image: milkImage, category: 'Drinks' },
     { id: '2', name: 'Red Apples (1 lb)', price: 3.49, image: applesImage, category: 'Fruits' },
-    { id: '3', name: 'Whole Grain Bread', price: 2.99, image: breadImage, category: 'Bakery' },
-    { id: '4', name: 'Fresh Orange Juice', price: 5.99, image: juiceImage, category: 'Beverages' },
-    { id: '5', name: 'Premium Coffee Beans', price: 12.99, image: coffeeImage, category: 'Beverages' },
-    { id: '6', name: 'Italian Pasta', price: 3.99, image: pastaImage, category: 'Pantry' },
-    { id: '7', name: 'Cheddar Cheese Block', price: 6.49, image: cheeseImage, category: 'Dairy' },
-    { id: '8', name: 'Fresh Eggs (Dozen)', price: 4.29, image: eggsImage, category: 'Dairy' },
+    { id: '3', name: 'Whole Grain Bread', price: 2.99, image: breadImage, category: 'Snacks' },
+    { id: '4', name: 'Fresh Orange Juice', price: 5.99, image: juiceImage, category: 'Drinks' },
+    { id: '5', name: 'Premium Coffee Beans', price: 12.99, image: coffeeImage, category: 'Drinks' },
+    { id: '6', name: 'Italian Pasta', price: 3.99, image: pastaImage, category: 'Snacks' },
+    { id: '7', name: 'Cheddar Cheese Block', price: 6.49, image: cheeseImage, category: 'Snacks' },
+    { id: '8', name: 'Fresh Eggs (Dozen)', price: 4.29, image: eggsImage, category: 'Snacks' },
     { id: '9', name: 'Bananas (Bunch)', price: 2.79, image: bananasImage, category: 'Fruits' },
-    { id: '10', name: 'Greek Yogurt', price: 5.49, image: yogurtImage, category: 'Dairy' },
-    { id: '11', name: 'Jasmine Rice (5 lb)', price: 8.99, image: riceImage, category: 'Pantry' },
-    { id: '12', name: 'Breakfast Cereal', price: 4.79, image: cerealImage, category: 'Pantry' },
+    { id: '10', name: 'Greek Yogurt', price: 5.49, image: yogurtImage, category: 'Snacks' },
+    { id: '11', name: 'Jasmine Rice (5 lb)', price: 8.99, image: riceImage, category: 'Snacks' },
+    { id: '12', name: 'Breakfast Cereal', price: 4.79, image: cerealImage, category: 'Snacks' },
     { id: '13', name: 'Fresh Tomatoes (1 lb)', price: 3.29, image: tomatoesImage, category: 'Vegetables' },
-    { id: '14', name: 'Chicken Breast (1 lb)', price: 7.99, image: chickenImage, category: 'Meat' },
-    { id: '15', name: 'Butter (Salted)', price: 5.29, image: butterImage, category: 'Dairy' },
+    { id: '14', name: 'Chicken Breast (1 lb)', price: 7.99, image: chickenImage, category: 'Snacks' },
+    { id: '15', name: 'Butter (Salted)', price: 5.29, image: butterImage, category: 'Snacks' },
     { id: '16', name: 'Potatoes (5 lb)', price: 4.99, image: potatoesImage, category: 'Vegetables' },
   ];
 
@@ -136,16 +136,32 @@ export default function Home() {
       <UploadZone onUpload={handleUpload} isProcessing={isProcessing} />
 
       <section className="container mx-auto px-4 py-12">
-        <div className="mb-8">
-          <h2 className="text-2xl font-bold mb-2">
-            {searchQuery ? `Search Results for "${searchQuery}"` : 'Featured Products'}
-          </h2>
-          <p className="text-muted-foreground">
-            {searchQuery ? `${filteredProducts.length} products found` : 'Browse our selection of quality products'}
-          </p>
-        </div>
-
-        <ProductGrid products={filteredProducts} onAddToCart={handleAddToCart} />
+        {searchQuery ? (
+          <>
+            <div className="mb-8">
+              <h2 className="text-2xl font-bold mb-2">Search Results for "{searchQuery}"</h2>
+              <p className="text-muted-foreground">{filteredProducts.length} products found</p>
+            </div>
+            <ProductGrid products={filteredProducts} onAddToCart={handleAddToCart} />
+          </>
+        ) : (
+          <div className="space-y-12">
+            {['Vegetables', 'Fruits', 'Drinks', 'Snacks'].map((category) => {
+              const categoryProducts = allProducts.filter(p => p.category === category);
+              if (categoryProducts.length === 0) return null;
+              
+              return (
+                <div key={category}>
+                  <div className="mb-6">
+                    <h2 className="text-2xl font-bold mb-2">{category}</h2>
+                    <p className="text-muted-foreground">{categoryProducts.length} items</p>
+                  </div>
+                  <ProductGrid products={categoryProducts} onAddToCart={handleAddToCart} />
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       <ShoppingCart
